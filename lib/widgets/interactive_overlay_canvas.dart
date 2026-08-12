@@ -172,8 +172,8 @@ class _InteractiveOverlayCanvasState extends State<InteractiveOverlayCanvas> {
                                   if (isSelected) ...[
                                     // Delete Button Top Right
                                     Positioned(
-                                      top: -14,
-                                      right: -14,
+                                      top: 0,
+                                      right: 0,
                                       child: GestureDetector(
                                         onTap: () =>
                                             widget.onDeleteOverlay(overlay.id),
@@ -194,8 +194,8 @@ class _InteractiveOverlayCanvasState extends State<InteractiveOverlayCanvas> {
 
                                     // Resize Handle Bottom Right
                                     Positioned(
-                                      bottom: -14,
-                                      right: -14,
+                                      bottom: 0,
+                                      right: 0,
                                       child: GestureDetector(
                                         onPanUpdate: (details) {
                                           final newWidth =

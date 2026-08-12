@@ -6,14 +6,21 @@ import 'package:e_signature_app/utils/theme.dart';
 
 class PaperCropScreen extends StatefulWidget {
   final Uint8List imageBytes;
-  const PaperCropScreen({super.key, required this.imageBytes});
+  final bool selectSignature;
+  const PaperCropScreen({
+    super.key,
+    required this.imageBytes,
+    this.selectSignature = false,
+  });
 
   @override
   State<PaperCropScreen> createState() => _PaperCropScreenState();
 }
 
 class _PaperCropScreenState extends State<PaperCropScreen> {
-  late Rect _crop = PaperCropHelper.detectPaperBounds(widget.imageBytes);
+  late Rect _crop = widget.selectSignature
+      ? const Rect.fromLTWH(.15, .30, .70, .40)
+      : PaperCropHelper.detectPaperBounds(widget.imageBytes);
   late final img.Image? _source = img.decodeImage(widget.imageBytes);
 
   void _moveHandle(int index, Offset point) {
@@ -58,13 +65,21 @@ class _PaperCropScreenState extends State<PaperCropScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Rekebisha kingo za karatasi')),
+    appBar: AppBar(
+      title: Text(
+        widget.selectSignature
+            ? 'Select signature'
+            : 'Rekebisha kingo za karatasi',
+      ),
+    ),
     body: Column(
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.all(16),
           child: Text(
-            'Kingo zimegunduliwa moja kwa moja. Vuta nukta nne ikiwa karatasi haijachaguliwa vizuri.',
+            widget.selectSignature
+                ? 'Move the four points around the signature only. Paper and other writing will be removed.'
+                : 'Kingo zimegunduliwa moja kwa moja. Vuta nukta nne ikiwa karatasi haijachaguliwa vizuri.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppTheme.textMuted),
           ),
@@ -174,7 +189,11 @@ class _PaperCropScreenState extends State<PaperCropScreen> {
                   PaperCropHelper.crop(widget.imageBytes, _crop),
                 ),
                 icon: const Icon(Icons.check),
-                label: const Text('Tumia kingo hizi'),
+                label: Text(
+                  widget.selectSignature
+                      ? 'Use selected signature'
+                      : 'Tumia kingo hizi',
+                ),
               ),
             ),
           ),

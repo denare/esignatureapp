@@ -6,14 +6,12 @@ import 'package:e_signature_app/models/saved_signature_item.dart';
 import 'package:e_signature_app/providers/signature_provider.dart';
 import 'package:e_signature_app/utils/signature_scanner_helper.dart';
 import 'package:e_signature_app/utils/theme.dart';
+import 'package:e_signature_app/screens/paper_crop_screen.dart';
 
 class SignatureScannerModal extends StatefulWidget {
   final Function(Uint8List processedSignatureBytes)? onSignatureScanned;
 
-  const SignatureScannerModal({
-    super.key,
-    this.onSignatureScanned,
-  });
+  const SignatureScannerModal({super.key, this.onSignatureScanned});
 
   @override
   State<SignatureScannerModal> createState() => _SignatureScannerModalState();
@@ -45,8 +43,17 @@ class _SignatureScannerModalState extends State<SignatureScannerModal> {
       );
       if (file != null) {
         final bytes = await file.readAsBytes();
+        if (!mounted) return;
+        final selected = await Navigator.push<Uint8List>(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                PaperCropScreen(imageBytes: bytes, selectSignature: true),
+          ),
+        );
+        if (selected == null || !mounted) return;
         setState(() {
-          _rawImageBytes = bytes;
+          _rawImageBytes = selected;
         });
         _processSignature();
       }
@@ -101,7 +108,9 @@ class _SignatureScannerModalState extends State<SignatureScannerModal> {
     Navigator.pop(context);
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Saini ya karatasi imesindikwa na kuhifadhiwa!')),
+      const SnackBar(
+        content: Text('Saini ya karatasi imesindikwa na kuhifadhiwa!'),
+      ),
     );
   }
 
@@ -128,7 +137,10 @@ class _SignatureScannerModalState extends State<SignatureScannerModal> {
                     SizedBox(width: 8),
                     Text(
                       'Kagua Saini Kwenye Karatasi',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ],
                 ),
@@ -185,18 +197,22 @@ class _SignatureScannerModalState extends State<SignatureScannerModal> {
                 ),
                 child: Center(
                   child: _isProcessing
-                      ? const CircularProgressIndicator(color: AppTheme.accentTeal)
+                      ? const CircularProgressIndicator(
+                          color: AppTheme.accentTeal,
+                        )
                       : _processedBytes != null
-                          ? Image.memory(_processedBytes!, fit: BoxFit.contain)
-                          : const Text('Inasindika picha...'),
+                      ? Image.memory(_processedBytes!, fit: BoxFit.contain)
+                      : const Text('Inasindika picha...'),
                 ),
               ),
 
               const SizedBox(height: 16),
 
               // Ink Color Selection
-              const Text('Chagua Rangi Ya Wino (Ink Color):',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              const Text(
+                'Chagua Rangi Ya Wino (Ink Color):',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
               const SizedBox(height: 8),
               Row(
                 children: _inkColors.map((color) {
@@ -212,7 +228,9 @@ class _SignatureScannerModalState extends State<SignatureScannerModal> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: isSelected ? AppTheme.accentTeal : Colors.transparent,
+                          color: isSelected
+                              ? AppTheme.accentTeal
+                              : Colors.transparent,
                           width: 2,
                         ),
                       ),
@@ -220,7 +238,11 @@ class _SignatureScannerModalState extends State<SignatureScannerModal> {
                         radius: 14,
                         backgroundColor: color,
                         child: isSelected
-                            ? const Icon(Icons.check, size: 14, color: Colors.white)
+                            ? const Icon(
+                                Icons.check,
+                                size: 14,
+                                color: Colors.white,
+                              )
                             : null,
                       ),
                     ),
@@ -234,10 +256,17 @@ class _SignatureScannerModalState extends State<SignatureScannerModal> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Umakini Wa Karatasi (Sensitivity):',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  Text('${(_threshold * 100).toInt()}%',
-                      style: const TextStyle(color: AppTheme.accentTeal, fontWeight: FontWeight.bold)),
+                  const Text(
+                    'Umakini Wa Karatasi (Sensitivity):',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  Text(
+                    '${(_threshold * 100).toInt()}%',
+                    style: const TextStyle(
+                      color: AppTheme.accentTeal,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ],
               ),
               Slider(
