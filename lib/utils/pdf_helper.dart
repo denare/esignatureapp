@@ -6,6 +6,37 @@ import 'package:printing/printing.dart';
 import 'package:e_signature_app/models/overlay_element.dart';
 
 class PdfHelper {
+  /// Cache loaded fonts for speed
+  static pw.Font? _caveatFont;
+  static pw.Font? _dancingFont;
+  static pw.Font? _kalamFont;
+  static pw.Font? _pacificoFont;
+
+  static Future<void> _preloadFonts() async {
+    try {
+      _caveatFont ??= await PdfGoogleFonts.caveatBold();
+      _dancingFont ??= await PdfGoogleFonts.dancingScriptBold();
+      _kalamFont ??= await PdfGoogleFonts.kalamBold();
+      _pacificoFont ??= await PdfGoogleFonts.pacificoRegular();
+    } catch (_) {
+      // Fallback if offline
+    }
+  }
+
+  static pw.Font? _getFontForFamily(String fontFamily) {
+    switch (fontFamily) {
+      case 'Kalam':
+        return _kalamFont ?? _caveatFont;
+      case 'Dancing Script':
+        return _dancingFont ?? _caveatFont;
+      case 'Pacifico':
+        return _pacificoFont ?? _caveatFont;
+      case 'Caveat':
+      default:
+        return _caveatFont;
+    }
+  }
+
   /// Converts PDF bytes into a list of page images for crisp UI rendering & editing.
   static Future<List<Uint8List>> convertPdfToImages(Uint8List pdfBytes) async {
     final images = <Uint8List>[];
@@ -22,6 +53,8 @@ class PdfHelper {
     required Map<int, List<OverlayElement>> pageOverlays,
     required List<Size> pageSizes,
   }) async {
+    await _preloadFonts();
+
     final pdf = pw.Document();
 
     for (int i = 0; i < pageImages.length; i++) {
@@ -36,9 +69,9 @@ class PdfHelper {
           build: (pw.Context context) {
             return pw.Stack(
               children: [
-                // Base Document Image
+                // Base Document Image (Fills 100% of A4 page to prevent white margin shifts)
                 pw.Positioned.fill(
-                  child: pw.Image(imageProvider, fit: pw.BoxFit.contain),
+                  child: pw.Image(imageProvider, fit: pw.BoxFit.fill),
                 ),
 
                 // Overlays
@@ -80,6 +113,7 @@ class PdfHelper {
       case OverlayType.dateStamp:
       case OverlayType.checkmark:
         final pdfColor = PdfColor.fromInt(overlay.color.toARGB32());
+        final pwFont = _getFontForFamily(overlay.fontFamily);
         return pw.SizedBox(
           width: overlay.width,
           child: pw.Text(
@@ -87,6 +121,7 @@ class PdfHelper {
             style: pw.TextStyle(
               fontSize: overlay.fontSize,
               color: pdfColor,
+              font: pwFont,
               fontWeight: pw.FontWeight.bold,
             ),
           ),
