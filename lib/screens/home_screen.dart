@@ -6,7 +6,9 @@ import 'package:e_signature_app/models/document_item.dart';
 import 'package:e_signature_app/providers/document_provider.dart';
 import 'package:e_signature_app/providers/signature_provider.dart';
 import 'package:e_signature_app/screens/document_editor_screen.dart';
-import 'package:e_signature_app/widgets/signature_pad.dart';
+import 'package:e_signature_app/screens/signature_collection_screen.dart';
+import 'package:e_signature_app/screens/document_scanner_screen.dart';
+import 'package:e_signature_app/widgets/app_drawer.dart';
 import 'package:e_signature_app/utils/theme.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -44,39 +46,9 @@ class HomeScreen extends StatelessWidget {
   }
 
   void _openSignatureDrawer(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Weka Saini Yako Rasmi (Save Official Signature)',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              SignaturePad(
-                onSignatureCaptured: (bytes) {
-                  Provider.of<SignatureProvider>(context, listen: false)
-                      .saveSignature(bytes);
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Saini yako imehifadhiwa vizuri!')),
-                  );
-                },
-              ),
-            ],
-          ),
-        );
-      },
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SignatureCollectionScreen()),
     );
   }
 
@@ -86,6 +58,7 @@ class HomeScreen extends StatelessWidget {
     final sigProvider = Provider.of<SignatureProvider>(context);
 
     return Scaffold(
+      drawer: const AppDrawer(),
       appBar: AppBar(
         title: const Row(
           children: [
@@ -180,8 +153,8 @@ class HomeScreen extends StatelessWidget {
                           Expanded(
                             child: Text(
                               sigProvider.savedSignatureBytes != null
-                                  ? 'Saini Yako Rasmi Imehifadhiwa (Ready for 1-Tap Sign)'
-                                  : 'Gusa hapa kuhifadhi Saini Yako ya Kudumu',
+                                  ? 'Saini Zako (${sigProvider.signatures.length}) Zimehifadhiwa (Tayari Kusaini)'
+                                  : 'Gusa hapa kutengeneza au kukagua saini kwenye karatasi',
                               style: const TextStyle(color: Colors.white, fontSize: 12),
                             ),
                           ),
@@ -196,14 +169,14 @@ class HomeScreen extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            // Action Cards: Upload PDF & Sample Document
+            // Action Cards Grid
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Pakia Dokumenti Ya Kusaini (Upload & Sign)',
+                    'Njia Za Haraka Za Kusaini (Quick Actions)',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -212,38 +185,61 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
 
-                  Row(
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 1.25,
                     children: [
-                      Expanded(
-                        child: _buildActionCard(
+                      _buildActionCard(
+                        context,
+                        title: 'Pakia PDF / Picha',
+                        subtitle: 'Kutoka Kwenye Simu',
+                        icon: Icons.upload_file,
+                        color: AppTheme.accentTeal,
+                        onTap: () => _pickFile(context),
+                      ),
+                      _buildActionCard(
+                        context,
+                        title: 'Kagua Karatasi',
+                        subtitle: 'Piga Picha Karatasi',
+                        icon: Icons.document_scanner,
+                        color: Colors.indigo,
+                        onTap: () => Navigator.push(
                           context,
-                          title: 'Pakia PDF / Picha',
-                          subtitle: 'Upload PDF from Device',
-                          icon: Icons.picture_as_pdf,
-                          color: AppTheme.accentTeal,
-                          onTap: () => _pickFile(context),
+                          MaterialPageRoute(builder: (_) => const DocumentScannerScreen()),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildActionCard(
+                      _buildActionCard(
+                        context,
+                        title: 'Saini Zangu',
+                        subtitle: 'Matunzio Ya Saini',
+                        icon: Icons.gesture,
+                        color: Colors.teal.shade700,
+                        onTap: () => Navigator.push(
                           context,
-                          title: 'Barua Ya Mfano',
-                          subtitle: 'Chalinze DC Sample Letter',
-                          icon: Icons.article,
-                          color: AppTheme.accentGold,
-                          onTap: () {
-                            if (docProvider.documents.isNotEmpty) {
-                              docProvider.selectDocument(docProvider.documents.first);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const DocumentEditorScreen(),
-                                ),
-                              );
-                            }
-                          },
+                          MaterialPageRoute(builder: (_) => const SignatureCollectionScreen()),
                         ),
+                      ),
+                      _buildActionCard(
+                        context,
+                        title: 'Dokumenti Ya Mfano',
+                        subtitle: 'Jaribu Saini Sasa',
+                        icon: Icons.article,
+                        color: AppTheme.accentGold,
+                        onTap: () {
+                          if (docProvider.documents.isNotEmpty) {
+                            docProvider.selectDocument(docProvider.documents.first);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const DocumentEditorScreen(),
+                              ),
+                            );
+                          }
+                        },
                       ),
                     ],
                   ),

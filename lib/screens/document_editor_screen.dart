@@ -7,6 +7,7 @@ import 'package:e_signature_app/providers/signature_provider.dart';
 import 'package:e_signature_app/screens/minute_preset_modal.dart';
 import 'package:e_signature_app/screens/stamp_builder_modal.dart';
 import 'package:e_signature_app/screens/document_preview_screen.dart';
+import 'package:e_signature_app/screens/signature_selector_modal.dart';
 import 'package:e_signature_app/widgets/signature_pad.dart';
 import 'package:e_signature_app/widgets/interactive_overlay_canvas.dart';
 import 'package:e_signature_app/utils/theme.dart';
@@ -50,8 +51,10 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
               const SizedBox(height: 12),
               SignaturePad(
                 onSignatureCaptured: (bytes) {
-                  final docProvider =
-                      Provider.of<DocumentProvider>(context, listen: false);
+                  final docProvider = Provider.of<DocumentProvider>(
+                    context,
+                    listen: false,
+                  );
 
                   final overlay = OverlayElement(
                     id: 'sig_${DateTime.now().millisecondsSinceEpoch}',
@@ -120,27 +123,27 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
     docProvider.addOverlay(overlay);
   }
 
-  void _quickInsertSavedSignature(BuildContext context) {
-    final sigProvider = Provider.of<SignatureProvider>(context, listen: false);
+  void _openSignatureStore(BuildContext context) {
     final docProvider = Provider.of<DocumentProvider>(context, listen: false);
 
-    if (sigProvider.savedSignatureBytes != null) {
-      final overlay = OverlayElement(
-        id: 'sig_${DateTime.now().millisecondsSinceEpoch}',
-        type: OverlayType.signature,
-        position: const Offset(150, 150),
-        width: 170,
-        height: 85,
-        imageBytes: sigProvider.savedSignatureBytes,
-      );
-
-      docProvider.addOverlay(overlay);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Saini imewekwa kwenye ukurasa!')),
-      );
-    } else {
-      _openDrawSignatureModal(context);
-    }
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => SignatureSelectorModal(
+        onSignatureSelected: (bytes) {
+          final overlay = OverlayElement(
+            id: 'sig_${DateTime.now().millisecondsSinceEpoch}',
+            type: OverlayType.signature,
+            position: const Offset(150, 150),
+            width: 170,
+            height: 85,
+            imageBytes: bytes,
+          );
+          docProvider.addOverlay(overlay);
+        },
+      ),
+    );
   }
 
   Future<void> _exportDocument(BuildContext context) async {
@@ -153,7 +156,9 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
         MaterialPageRoute(
           builder: (_) => DocumentPreviewScreen(
             pdfBytes: pdfBytes,
-            documentTitle: docProvider.currentDocument?.title ?? 'Dokumenti_Iliyosainiwa.pdf',
+            documentTitle:
+                docProvider.currentDocument?.title ??
+                'Dokumenti_Iliyosainiwa.pdf',
           ),
         ),
       );
@@ -210,7 +215,11 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.check_circle, color: AppTheme.accentTealLight, size: 28),
+            icon: const Icon(
+              Icons.check_circle,
+              color: AppTheme.accentTealLight,
+              size: 28,
+            ),
             tooltip: 'Kamilisha & Sambaza',
             onPressed: () => _exportDocument(context),
           ),
@@ -228,19 +237,35 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back_ios, color: Colors.white, size: 16),
+                    icon: const Icon(
+                      Icons.arrow_back_ios,
+                      color: Colors.white,
+                      size: 16,
+                    ),
                     onPressed: docProvider.currentPageIndex > 0
-                        ? () => docProvider.setPageIndex(docProvider.currentPageIndex - 1)
+                        ? () => docProvider.setPageIndex(
+                            docProvider.currentPageIndex - 1,
+                          )
                         : null,
                   ),
                   Text(
                     'Ukurasa ${docProvider.currentPageIndex + 1} / ${activeImages.length}',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 16),
-                    onPressed: docProvider.currentPageIndex < activeImages.length - 1
-                        ? () => docProvider.setPageIndex(docProvider.currentPageIndex + 1)
+                    icon: const Icon(
+                      Icons.arrow_forward_ios,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                    onPressed:
+                        docProvider.currentPageIndex < activeImages.length - 1
+                        ? () => docProvider.setPageIndex(
+                            docProvider.currentPageIndex + 1,
+                          )
                         : null,
                   ),
                 ],
@@ -255,7 +280,8 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                 overlays: docProvider.currentOverlays,
                 selectedOverlayId: docProvider.selectedOverlayId,
                 onSelectOverlay: (id) => docProvider.selectOverlay(id),
-                onUpdateOverlay: (updated) => docProvider.updateOverlay(updated),
+                onUpdateOverlay: (updated) =>
+                    docProvider.updateOverlay(updated),
                 onDeleteOverlay: (id) => docProvider.removeOverlay(id),
               ),
             ),
@@ -296,7 +322,7 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
                       label: 'Saini Moja',
                       color: Colors.blue.shade700,
                       isHighlighted: sigProvider.savedSignatureBytes != null,
-                      onTap: () => _quickInsertSavedSignature(context),
+                      onTap: () => _openSignatureStore(context),
                     ),
                     const SizedBox(width: 8),
 
@@ -363,11 +389,7 @@ class _DocumentEditorScreenState extends State<DocumentEditorScreen> {
           ),
           child: Row(
             children: [
-              Icon(
-                icon,
-                size: 18,
-                color: isHighlighted ? Colors.white : color,
-              ),
+              Icon(icon, size: 18, color: isHighlighted ? Colors.white : color),
               const SizedBox(width: 6),
               Text(
                 label,
